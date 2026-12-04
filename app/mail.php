@@ -102,6 +102,9 @@ function grace_build_mail(array $inquiry, array $job, ?array $recipients=null): 
 }
 
 function grace_process_mail(int $limit=4, ?string $inquiryId=null): array {
+    if (!empty(grace_config()['migration_mail_paused'])) return ['sent'=>0,'failed'=>0];
+    $backupGate=grace_backup_shared_gate();if (!$backupGate) return ['sent'=>0,'failed'=>0];
+    try {
     ignore_user_abort(true);
     if (PHP_SAPI!=='cli' && function_exists('set_time_limit')) @set_time_limit(120);
     $limit=max(1,min(100,$limit)); $now=time(); $table=grace_table('mail_queue');
@@ -161,6 +164,7 @@ function grace_process_mail(int $limit=4, ?string $inquiryId=null): array {
         unset($mailer,$failure,$exception,$inquiry,$row);
     }
     return $result;
+    } finally { flock($backupGate,LOCK_UN);fclose($backupGate); }
 }
 
 function grace_mail_after_response(?string $inquiryId=null): void {

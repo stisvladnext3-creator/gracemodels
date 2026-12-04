@@ -2,7 +2,7 @@
 declare(strict_types=1);
 if (!defined('GRACE_ROOT')) { http_response_code(404); exit; }
 
-const GRACE_VERSION = '2.5.2';
+const GRACE_VERSION = '2.6.0';
 const GRACE_SCHEMA_VERSION = 7;
 const GRACE_CONSENT_VERSION = '2026-11-23.1';
 const GRACE_COOKIE = 'grace_models_admin';
@@ -167,6 +167,8 @@ require_once GRACE_ROOT.'/app/legal.php';
 require_once GRACE_ROOT.'/app/localization.php';
 require_once GRACE_ROOT.'/app/site-editor.php';
 require_once GRACE_ROOT.'/app/install.php';
+require_once GRACE_ROOT.'/app/transfer.php';
+require_once GRACE_ROOT.'/app/backup.php';
 require_once GRACE_ROOT.'/app/api.php';
 
 function grace_dispatch(): never {
@@ -182,6 +184,8 @@ function grace_dispatch(): never {
         grace_send_file(grace_asset_file('images/'.$matches[1]),['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp'][$extension]);
     }
     if ($path === '/install.php') grace_install_page();
+    if ($path === '/grace-restore.php') { require GRACE_ROOT.'/grace-restore.php';exit; }
+    if (str_starts_with($path,'/grace-backup/') || in_array($path,['/grace-restore-key.php','/grace-restore-state.php'],true)) grace_not_found();
     if ($path==='/consent') grace_legal_page('consent');
     if ($path==='/privacy') grace_legal_page('privacy');
     if ($path === '/cookies') grace_template('cookies.html');
@@ -195,7 +199,7 @@ function grace_dispatch(): never {
         $session = grace_admin_session(); if ($session) grace_renew_cookie($session['token']);
         grace_template($session ? 'admin.html' : 'login.html',true);
     }
-    if (in_array($path,['/admin.js','/admin.css','/site-editor.js'],true)) {
+    if (in_array($path,['/admin.js','/admin.css','/site-editor.js','/backup-editor.js'],true)) {
         grace_require_admin(); header('X-Robots-Tag: noindex, nofollow');
         grace_send_file(grace_asset_file($path),str_ends_with($path,'.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8',null,true);
     }

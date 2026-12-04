@@ -6,7 +6,9 @@
 
 В архиве уже лежат файлы для загрузки в `public_html` / `www`. Сборку на хостинге запускать не нужно.
 
-**[Скачать обновление 2.5.2 для установленной PHP-версии](https://raw.githubusercontent.com/stisvladnext3-creator/gracemodels/main/grace-models-php-update-v2.5.2.zip)** · [Что изменилось и как загрузить](UPDATE_PHP_V2_5_2.md).
+**[Скачать обновление 2.6 для установленной PHP-версии](https://raw.githubusercontent.com/stisvladnext3-creator/gracemodels/main/grace-models-php-update-v2.6.zip)** · [Что изменилось и как загрузить](UPDATE_PHP_V2_6.md).
+
+В админке доступен [полный бэкап и перенос](BACKUP_MIGRATION.md): ZIP с базой, файлами и фотографиями; восстановление на новом аккаунте с другим именем базы, пользователем и паролем.
 
 ## Установка
 

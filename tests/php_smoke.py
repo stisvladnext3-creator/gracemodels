@@ -11,6 +11,7 @@ from mail_fixture import SMTPServer,SMTPHandler
 parser=argparse.ArgumentParser()
 parser.add_argument('--php',default='php');parser.add_argument('--apache',default='apache2');parser.add_argument('--modules',default='/usr/lib/apache2/modules');parser.add_argument('--ini',default='')
 parser.add_argument('--source',default='');parser.add_argument('--upgrade-from',default='');parser.add_argument('--browser',action='store_true');parser.add_argument('--library-path',default='');parser.add_argument('--driver',choices=['sqlite','mysql'],default='sqlite');parser.add_argument('--mysql-host',default='127.0.0.1');parser.add_argument('--mysql-port',default='3306');parser.add_argument('--mysql-database',default='grace_php_test');parser.add_argument('--mysql-user',default='root')
+parser.add_argument('--backup',action='store_true')
 args=parser.parse_args();root=Path(args.source).resolve() if args.source else Path(__file__).resolve().parents[1]
 temporary=Path(tempfile.mkdtemp(prefix='grace-php-'));site=temporary/'site';site.mkdir();runtime=temporary/'apache';runtime.mkdir();(runtime/'locks').mkdir()
 mail_directory=runtime/'captured-mail';mail_directory.mkdir()
@@ -20,6 +21,7 @@ threading.Thread(target=smtp_fixture.serve_forever,daemon=True).start()
 def copy_site(source):
     for filename in ['index.php','install.php','.htaccess','.user.ini']:
         shutil.copy2(source/filename,site/filename)
+    if (source/'grace-restore.php').is_file():shutil.copy2(source/'grace-restore.php',site/'grace-restore.php')
     for folder in ['app','public','images','fonts']:
         if (source/folder).is_dir():shutil.copytree(source/folder,site/folder,dirs_exist_ok=True)
     for asset in source.iterdir():
@@ -488,6 +490,9 @@ try:
     with ThreadPoolExecutor(max_workers=4) as pool:parallel=list(pool.map(parallel_booking,range(4)))
     check('concurrent submissions are not lost',len(api('/api/studio/data',cookie=cookie)['inquiries'])==6)
     check('new submissions record the published consent revision',all(next(i for i in api('/api/studio/data',cookie=cookie)['inquiries'] if i['id']==item['id'])['consent_version']==revision['version'] for item in parallel))
+    if args.backup:
+        from backup_fixture import check_full_backup
+        check_full_backup(globals())
     api('/api/studio/inquiries/'+application['id'],method='DELETE',cookie=cookie)
     check('deleting inquiries also removes private files',not (temporary/'private-data/uploads'/key).exists())
     story={'title':'PHP новость','summary':'Кратко','body':'Текст','published':False,'published_at':'2026-11-14','image':photo['url']}

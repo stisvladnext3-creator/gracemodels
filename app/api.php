@@ -138,6 +138,7 @@ function grace_create_inquiry(): never {
 }
 function grace_api(string $path): never {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
+    grace_backup_write_guard($path,$method);
     if ($path==='/api/public' && $method==='GET') grace_json(grace_public_data());
     if ($path==='/api/documents' && $method==='GET') grace_json(grace_legal_metadata());
     if ($path==='/api/inquiries' && $method==='POST') grace_create_inquiry();
@@ -146,6 +147,19 @@ function grace_api(string $path): never {
     if (!str_starts_with($path,'/api/studio/')) grace_error('Не найдено.',404);
     $session=grace_require_admin(); if ($method!=='GET') grace_same_origin();
     $parts=explode('/',substr($path,12)); $resource=$parts[0] ?? ''; $id=implode('/',array_slice($parts,1));
+    if ($resource==='backups') {
+        if ($id==='' && $method==='GET') grace_json(['jobs'=>grace_backup_list(),'mail_paused'=>(bool)(grace_config()['migration_mail_paused'] ?? false)]);
+        if ($id==='' && $method==='POST') grace_json(grace_backup_start(),201);
+        if ($id==='activate-mail' && $method==='POST') {
+            $gate=grace_backup_shared_gate();if (!$gate) grace_error('Дождитесь завершения резервного копирования.',409);
+            $config=grace_config();$config['migration_mail_paused']=false;grace_atomic_php(GRACE_ROOT.'/config.php',$config);grace_audit('Отправка почты включена после переноса','');grace_json(['ok'=>true]);
+        }
+        if (preg_match('#^([a-f0-9]{32})/(work|cancel|download)$#',$id,$match)) {
+            if ($match[2]==='download' && $method==='GET') grace_backup_download($match[1]);
+            if (in_array($match[2],['work','cancel'],true) && $method==='POST') grace_json(grace_backup_work($match[1],$match[2]==='cancel'));
+        }
+        grace_not_found();
+    }
     if ($resource==='data' && $method==='GET') { grace_mail_after_response(); grace_json([...grace_admin_data(),'user'=>['login'=>$session['login']]]); }
     if ($resource==='notifications' && $method==='POST' && preg_match('#^([a-f0-9-]{36})/retry$#',$id,$match)) grace_json(grace_retry_inquiry_mail($match[1]));
     if ($resource==='documents' && $method==='PUT') grace_json(grace_publish_legal($id,grace_read_json(262144)));
